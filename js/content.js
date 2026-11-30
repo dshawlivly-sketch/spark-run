@@ -14,43 +14,65 @@ window.SPARK_CONTENT = {
   months: ["August", "September", "October", "November", "December", "January",
            "February", "March", "April", "May", "June", "July"],
 
-  // One line under the month banner. Months without an entry show a generic line.
+  // One line under each month banner: every month has its own.
   monthIntro: {
-    1: "Move-In. Welcome home. Shoot the free-weeks tags to turn them into points.",
+    1: "Move-In. The Party Flock is out. Shoot free-weeks tags to turn them into points.",
     2: "Walled Gardens hold the ground. Their gate only opens on rent day's beat.",
-    3: "The Party Flock flies in. Their balloons soak up your sparks.",
-    4: "Confetti Drops burst into flecks. Grab them, or go for bigger rewards.",
-    5: "The Survey Swarm. Their speech bubbles slow you down.",
-    6: "The Velvet Rope arrives. Only the gold chip takes damage, and only while it glows.",
-    7: "The Velvet Rope is everywhere now. Watch for the escorts.",
+    3: "Confetti Drops burst into flecks. Grab them, or go for bigger rewards.",
+    4: "The Survey Swarm. Their speech bubbles slow you down.",
+    5: "The Velvet Rope arrives. Only the gold chip takes damage, and only while it glows.",
+    6: "Velvet Ropes everywhere now, with escorts that dive.",
+    7: "Renewal letters go out. Every rival wants your residents.",
+    8: "Spring leasing season. Everything moves faster.",
+    9: "Three months to Renewal Day. The rivals double up.",
+    10: "Graduation season. Swarms come thick and fast.",
+    11: "Summer turnover. Hold the line.",
     12: "Last month before Renewal Day. Hold on."
   },
   monthGeneric: "Every rival is in the mix. Keep the community growing.",
+  endlessIntro: [
+    "Endless mode. Every rival, faster.",
+    "Another lease year. The rivals have regrouped.",
+    "Renewal season rolls on. Keep the windows lit.",
+    "They're back, and quicker. Stay sharp."
+  ],
   bossIntro: "The Gatekeeper only opens one gap at a time. Shoot through it.",
+
+  // Offers printed on the drifting concession tags.
+  tagLabels: ["6 WEEKS FREE", "1 MONTH FREE", "$500 OFF", "2 MONTHS FREE", "$0 DEPOSIT", "LOOK & LEASE", "FEES WAIVED"],
 
   // Contrast pop-ups: [their model, CasaPerks]. Resident mode shows only the second half.
   lines: {
     tag: [
-      ["Free weeks, gone at move-out", "Points that buy outcomes, in a ledger you can audit"]
+      ["Free weeks, gone at move-out", "Points that buy outcomes, in a ledger you can audit"],
+      ["Concessions buy a signature", "Rewards build a habit"],
+      ["A discount, then nothing", "Rewards for every month they stay"]
     ],
     wall: [
       ["Rewards for rent day", "Rewards for every day you live there"],
-      ["Free points, built into the software", "Keep your free rent points. We add what they don't"]
+      ["Free points, built into the software", "Keep your free rent points. We add what they don't"],
+      ["One action: paying rent", "Reviews, referrals, events, renewals and more"]
     ],
     flock: [
-      ["Engagement counts RSVPs", "Activation rewards what comes next: reviews, referrals, renewals"]
+      ["Engagement counts RSVPs", "Activation rewards what comes next: reviews, referrals, renewals"],
+      ["A calendar full of events", "A community that keeps showing up"],
+      ["Engagement is a headcount", "Activation is a habit"]
     ],
     confetti: [
       ["Rewards as an afterthought", "Rewards residents actually use, from 200+ brands"],
-      ["One size for every renter", "Your residents are 19. Reward the life they're living"]
+      ["One size for every renter", "Your residents are 19. Reward the life they're living"],
+      ["Points that pile up unused", "Rewards worth reaching for"]
     ],
     survey: [
-      ["One review, one reward", "Reviews, referrals, events, content and surveys. One program"]
+      ["One review, one reward", "Reviews, referrals, events, content and surveys. One program"],
+      ["Asks for a rating", "Rewards the whole resident journey"],
+      ["Feedback in, nothing back", "Every action earns something real"]
     ],
     velvet: [
       ["Rewards your spending", "Rewards your living"],
       ["Best value after a credit check", "Life rewarded. No credit check required"],
-      ["Spend more to earn more", "You don't have to spend more to be rewarded more"]
+      ["Spend more to earn more", "You don't have to spend more to be rewarded more"],
+      ["Cardholders first", "Everyone's in"]
     ],
     boss: [
       [null, "Rewards for the whole building. Life rewarded"]

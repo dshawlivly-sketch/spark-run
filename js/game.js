@@ -219,7 +219,7 @@ const picks = p => G.pillarPicks[p] || 0;
 const setOn = p => picks(p) >= 3;
 const engineOn = () => Object.keys(PILLARS).every(p => picks(p) >= 1);
 const perkDesc = p => typeof p.desc === 'function' ? p.desc(lvl(p.id)) : p.desc;
-const meterNeed = () => 100 + 100 * G.perkCount;
+const meterNeed = () => 70 + 70 * G.perkCount;
 
 function applyPerk(p, silent) {
   if (p.id === 'heal') { P.hearts = Math.min(P.maxHearts, P.hearts + 1); P.shieldFull = true; P.shieldCharge = 0; return; }
@@ -257,11 +257,11 @@ function reroll() { if (G.rerolls > 0) { G.rerolls--; G.offers = rollOffers(); S
 function newRun() {
   const T = meta.terms;
   Object.assign(G, {
-    month: 1, monthT: 0, monthLen: T.short ? 30 : 40, points: 0, score: 0, meter: 0, perkCount: 0,
+    month: 1, monthT: 0, monthLen: T.short ? 18 : 25, points: 0, score: 0, meter: 0, perkCount: 0,
     perks: {}, pillarPicks: {}, kills: 0, activated: 0, enemies: [], bullets: [], ebullets: [], pickups: [],
     parts: [], floats: [], arcs: [], popup: null, lastPopupT: -99, lineIdx: {}, banner: null, boss: null,
     endless: false, diff: 0, spawnT: 1.2, resT: 3, shake: 0, litFrac: 0.12, offers: [],
-    rerolls: 1 + meta.upgrades.secondlook, won: false, deathBy: '', runT: 0, noHitT: 0, endT: 0,
+    rerolls: 1 + meta.upgrades.secondlook, recent: {}, shown: {}, lastKey: '', surged: false, won: false, deathBy: '', runT: 0, noHitT: 0, endT: 0,
     carry: 0, carryBase: 0, termMult: 1 + 0.25 * (T.peak + T.student + T.bundled + T.short),
     ring: null, beaconT: 0, beacon: null, blockT: 0
   });
@@ -279,12 +279,15 @@ function monthName(m) { return C.months[(m - 1) % 12]; }
 function startMonth(m) {
   G.month = m; G.monthT = 0;
   const title = G.endless ? `Renewal Season · ${monthName(m)}` : `Month ${m} · ${monthName(m)}`;
-  G.banner = { title, sub: G.endless ? 'Endless mode. Every rival, faster.' : (C.monthIntro[m] || C.monthGeneric), t: 0, dur: 3.4 };
+  const sub = G.endless ? C.endlessIntro[(G.endlessN = (G.endlessN || 0) + 1) % C.endlessIntro.length] : (C.monthIntro[m] || C.monthGeneric);
+  G.banner = { title, sub, t: 0, dur: 2.6 };
+  G.surged = false;
   const every = lvl('surprise') ? 2 : 3;
   if (m > 1 && (m - 1) % every === 0) P.special = P.specialMax;
-  const intro = { 1: 'tag', 2: 'wall', 3: 'flock', 4: 'confetti', 5: 'survey', 7: 'velvet' }[m];
+  const intro = { 1: 'flock', 2: 'wall', 3: 'confetti', 4: 'survey', 6: 'velvet' }[m];
   if (intro && !G.endless) spawnGroup(intro);
-  if (m === 6 && !G.endless) spawnGroup('mini');
+  if (m === 1 && !G.endless) spawnGroup('tag');
+  if (m === 5 && !G.endless) spawnGroup('mini');
   track('month_reached', { month: m, endless: G.endless });
 }
 function startBoss() {
@@ -342,7 +345,7 @@ function tryPopup(key, force) {
   const lines = C.lines[key]; if (!lines || !lines.length) return;
   if (G.popup && !force) return;
   if (!force && G.runT - G.lastPopupT < 6) return;
-  const i = G.lineIdx[key] || 0; G.lineIdx[key] = i + 1;
+  const i = G.lineIdx[key] || 0; G.lineIdx[key] = i + 1; G.lastKey = key;
   const [their, ours] = lines[i % lines.length];
   G.popup = { their, ours, t: 0, dur: 2.8 }; G.lastPopupT = G.runT;
 }
@@ -352,6 +355,9 @@ const hpMul = () => 1 + 0.07 * (G.month - 1) + G.diff;
 function addEnemy(o) {
   const e = Object.assign({ id: nextId++, t: 0, hp: 1, r: 20, ringT: 0, stun: 0, dead: false, hitT: 0 }, o);
   e.hp = Math.ceil(e.hp); e.maxhp = e.hp;
+  // A rival's first appearance this run queues its message, so new enemies bring new lines.
+  const key = POPUP_KEY[e.type];
+  if (key && G.recent && !(key in G.lineIdx) && !(key in G.recent)) G.recent[key] = G.runT + 3;
   G.enemies.push(e); return e;
 }
 const count = type => G.enemies.reduce((n, e) => n + (e.type === type && !e.dead ? 1 : 0), 0);
@@ -359,15 +365,21 @@ function spawnGroup(type) {
   const m = hpMul();
   switch (type) {
     case 'tag':
-      addEnemy({ type, x: W + 90, y: rand(120, 560), vx: -rand(90, 150), vy: rand(-30, 30), rot: rand(-0.4, 0.4), vr: rand(-1, 1), hp: 2 * m, r: 34, pts: 15 });
+      addEnemy({ type, x: W + 90, y: rand(120, 560), vx: -rand(130, 220), vy: rand(-60, 60), rot: rand(-0.6, 0.6), vr: rand(-2.2, 2.2), hp: 2 * m, r: 34, pts: 15, label: pick(C.tagLabels) });
       break;
     case 'wall':
       addEnemy({ type, x: W + 90, y: 650, hp: 8 * m, r: 44, pts: 30, beat: rand(0, 1.2), open: 0 });
       break;
     case 'flock': {
-      const by = rand(150, 450);
-      [[0, 0], [50, -40], [50, 40], [100, -80], [100, 80]].forEach(([ox, oy], i) =>
-        addEnemy({ type: 'bird', x: W + 60 + ox, y: by + oy, by: by + oy, hp: 3 * m, r: 22, pts: 8, balloonT: rand(0.8, 3), phase: i * 0.7 }));
+      const by = rand(160, 440), pat = pick(['v', 'wave', 'swoop', 'rows']);
+      const forms = {
+        v: [[0, 0], [50, -40], [50, 40], [100, -80], [100, 80]],
+        wave: [[0, 0], [60, 0], [120, 0], [180, 0], [240, 0], [300, 0]],
+        swoop: [[0, 0], [40, -30], [80, -60], [120, -90]],
+        rows: [[0, -45], [70, -45], [140, -45], [35, 45], [105, 45], [175, 45]]
+      };
+      forms[pat].forEach(([ox, oy], i) =>
+        addEnemy({ type: 'bird', pat, x: W + 60 + ox, y: by + oy, by: by + oy, hp: 3 * m, r: 22, pts: 8, balloonT: rand(0.8, 3.5), phase: pat === 'wave' ? i * 0.9 : i * 0.7, sp: pat === 'swoop' ? 230 : 175 }));
       break;
     }
     case 'confetti': {
@@ -377,7 +389,11 @@ function spawnGroup(type) {
     }
     case 'survey': {
       const by = rand(150, 520);
-      for (let i = 0; i < 6; i++) addEnemy({ type, x: W + 40 + i * 42, y: by, by, hp: 1 * m, r: 18, pts: 5, fireT: rand(1.2, 3), phase: i * 0.6 });
+      const pat = pick(['sine', 'loop', 'pincer']);
+      for (let i = 0; i < 6; i++) {
+        const y = pat === 'pincer' ? (i % 2 ? 110 : 610) : by;
+        addEnemy({ type, pat, x: W + 40 + i * 42, bx: W + 40 + i * 42, y, by: y, hp: 1 * m, r: 18, pts: 5, fireT: rand(1.2, 3), phase: i * 0.6 });
+      }
       break;
     }
     case 'velvet': {
@@ -392,10 +408,10 @@ function spawnGroup(type) {
       break;
   }
 }
-const SPAWN_W = { tag: 2, wall: 1.6, flock: 1.6, confetti: 1.3, survey: 1.8, velvet: 1.1 };
+const SPAWN_W = { tag: 0.9, wall: 1.4, flock: 1.8, confetti: 1.4, survey: 1.8, velvet: 1.2 };
 function unlocked(type) {
   const m = G.endless ? 12 : G.month;
-  return { tag: true, wall: m >= 2 || meta.terms.bundled, flock: m >= 3, confetti: m >= 4, survey: m >= 5, velvet: m >= 7 }[type];
+  return { tag: true, flock: true, wall: m >= 2 || meta.terms.bundled, confetti: m >= 3, survey: m >= 4, velvet: m >= 6 }[type];
 }
 function director(dt) {
   if (G.boss) { // a light trickle during the boss
@@ -403,15 +419,21 @@ function director(dt) {
     if (G.spawnT <= 0) { spawnGroup(Math.random() < 0.6 ? 'tag' : 'survey'); G.spawnT = 4.5; }
     return;
   }
+  if (!G.surged && G.monthT > G.monthLen * 0.5 && !count('mini')) {
+    G.surged = true;
+    const pool = Object.keys(SPAWN_W).filter(k => unlocked(k) && k !== 'tag');
+    spawnGroup(pick(pool)); spawnGroup(pick(pool));
+  }
   G.spawnT -= dt;
   if (G.spawnT > 0) return;
-  const base = Math.max(0.45, (1.75 - 0.09 * (G.month - 1)) / (1 + G.diff * 0.5));
+  const base = Math.max(0.4, (1.25 - 0.07 * (G.month - 1)) / (1 + G.diff * 0.5));
   G.spawnT = base * (count('mini') ? 2 : 1) * rand(0.8, 1.25);
   const opts = [];
   for (const k in SPAWN_W) {
     if (!unlocked(k)) continue;
-    if (k === 'wall' && count('wall') >= 2) continue;
-    if (k === 'velvet' && count('velvet') >= 2) continue;
+    // On-screen caps keep any one rival from flooding the sky.
+    const cap = { tag: 3, wall: 2, flock: 6, confetti: 3, survey: 6, velvet: 2 }[k];
+    if (count(k === 'flock' ? 'bird' : k) >= cap) continue;
     opts.push([k, SPAWN_W[k] * (k === 'tag' && meta.terms.peak ? 2 : 1)]);
   }
   let r = Math.random() * opts.reduce((s, o) => s + o[1], 0);
@@ -430,7 +452,7 @@ function chipOpen(e) {
 }
 function updateEnemy(e, dt) {
   e.t += dt; e.hitT = Math.max(0, e.hitT - dt); e.ringT = Math.max(0, e.ringT - dt);
-  if (e.stun > 0) { e.stun -= dt; if (e.type === 'wall') e.x -= 60 * dt; return; }
+  if (e.stun > 0) { e.stun -= dt; if (e.type === 'wall') e.x -= 100 * dt; return; }
   const slowMul = meta.terms.student && e.type === 'survey' ? 1.3 : 1;
   switch (e.type) {
     case 'tag':
@@ -438,13 +460,15 @@ function updateEnemy(e, dt) {
       if (e.y < 100 || e.y > 600) e.vy *= -1;
       break;
     case 'wall':
-      e.x -= 60 * dt; e.open = Math.max(0, e.open - dt); e.beat += dt;
+      e.x -= 100 * dt; e.open = Math.max(0, e.open - dt); e.beat += dt;
       if (e.beat >= 1.25) { e.beat = 0; e.open = 0.7; if (e.x < W - 20) fireAt(e.x, e.y - 60, 250, 0, 1, 'zero'); }
       break;
     case 'bird':
-      e.x -= 150 * dt; e.y = e.by + Math.sin(e.t * 2 + e.phase) * 30;
+      e.x -= e.sp * dt;
+      if (e.pat === 'swoop') e.by += clamp(P.y - e.by, -1, 1) * 70 * dt;
+      e.y = e.by + Math.sin(e.t * (e.pat === 'wave' ? 3 : 2) + e.phase) * (e.pat === 'wave' ? 60 : 30);
       e.balloonT -= dt;
-      if (e.balloonT <= 0 && e.x < W) {
+      if (e.balloonT <= 0 && e.x < W && count('balloon') < 6) {
         e.balloonT = rand(3.5, 5.5);
         addEnemy({ type: 'balloon', x: e.x - 8, y: e.y - 20, vx: -55, vy: -32, hp: 2, r: 15, pts: 0, col: pick(['#F2B8C6', '#F6D48F', '#B9DCE6']) });
       }
@@ -453,12 +477,15 @@ function updateEnemy(e, dt) {
       e.x += e.vx * dt; e.y += e.vy * dt;
       break;
     case 'confetti':
-      e.x -= (e.x > 1000 ? 140 : 55) * dt; e.y = e.by + Math.sin(e.t * 1.2) * 60; e.rot += dt * 0.8;
+      e.x -= (e.x > 1000 ? 180 : 80) * dt; e.y = e.by + Math.sin(e.t * 1.2) * 60; e.rot += dt * 0.8;
       e.fireT -= dt;
       if (e.fireT <= 0 && e.x < W - 20) { e.fireT = 2; fireAt(e.x, e.y, 280, 0.25, 3, 'pellet'); }
       break;
     case 'survey':
-      e.x -= 210 * slowMul * dt; e.y = e.by + Math.sin(e.t * 3 + e.phase) * 70;
+      e.bx -= 230 * slowMul * dt;
+      if (e.pat === 'loop') { e.x = e.bx + Math.cos(e.t * 3 + e.phase) * 60; e.y = e.by + Math.sin(e.t * 3 + e.phase) * 80; }
+      else if (e.pat === 'pincer') { e.x = e.bx; e.by += (360 - e.by) * 0.9 * dt; e.y = e.by + Math.sin(e.t * 4 + e.phase) * 25; }
+      else { e.x = e.bx; e.y = e.by + Math.sin(e.t * 3 + e.phase) * 70; }
       e.fireT -= dt;
       if (e.fireT <= 0 && e.x < W - 20 && e.x > P.x + 120) { e.fireT = rand(2.2, 3.2); fireAt(e.x, e.y, 220, 0, 1, 'bubble'); }
       break;
@@ -520,7 +547,7 @@ function killEnemy(e, src) {
     if (e.type === 'mini') { for (let i = 0; i < 8; i++) spawnPickup(e.x + rand(-60, 60), e.y + rand(-60, 60), 25); G.shake = meta.settings.reduced ? 0 : 14; }
   }
   const key = POPUP_KEY[e.type];
-  if (key) tryPopup(key, e.type === 'mini');
+  if (key) { G.recent[key] = G.runT; if (e.type === 'mini') tryPopup(key, true); }
   if (lvl('feed') && src !== 'arc') {
     const near = G.enemies.filter(o => !o.dead && o !== e && dist2(o.x, o.y, e.x, e.y) < 240 * 240)
       .sort((a, b) => dist2(a.x, a.y, e.x, e.y) - dist2(b.x, b.y, e.x, e.y)).slice(0, 2);
@@ -802,7 +829,7 @@ function updatePlay(dt, pad) {
     const tx = clamp(input.tx, 50, W - 80), ty = clamp(input.ty, 100, H - 70);
     const dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy), step = 900 * slowK * dt;
     if (d > step) { P.x += dx / d * step; P.y += dy / d * step; } else { P.x = tx; P.y = ty; }
-  } else { P.x += mx * 420 * slowK * dt; P.y += my * 420 * slowK * dt; }
+  } else { P.x += mx * 480 * slowK * dt; P.y += my * 480 * slowK * dt; }
   P.x = clamp(P.x, 50, W - 80); P.y = clamp(P.y, 100, H - 70);
 
   // --- Weapons ---
@@ -887,13 +914,13 @@ function updatePlay(dt, pad) {
   G.enemies = G.enemies.filter(e => !e.dead && e.x > -220 && e.x < W + 420 && !(e.type === 'balloon' && e.y < -40));
 
   // --- Pickups ---
-  const R0 = setOn("Marketing") ? 3000 : 130 * (1 + 0.6 * lvl("lead"));
+  const R0 = setOn("Marketing") ? 3000 : 160 * (1 + 0.6 * lvl("lead"));
   for (const pk of G.pickups) {
     pk.t += dt; pk.life -= dt;
     const dx = hc.x - pk.x, dy = hc.y - pk.y, d = Math.hypot(dx, dy) || 1;
     const R = R0 + (pk.kind === 'res' ? 40 : 0);
     if (d < R) { const sp = 520 + (R - d) * 2; pk.x += dx / d * sp * dt; pk.y += dy / d * sp * dt; }
-    else { pk.vx *= 0.97; pk.vy *= 0.97; pk.x += (pk.vx - 40) * dt; pk.y += pk.vy * dt; }
+    else { pk.vx *= 0.97; pk.vy *= 0.97; pk.x += (pk.vx - 110) * dt; pk.y += (pk.vy + (hc.y - pk.y) * 0.6) * dt; }
     if (d < 34) {
       pk.dead = true;
       if (pk.kind === 'res') {
@@ -913,6 +940,13 @@ function updatePlay(dt, pad) {
   for (const a of G.arcs) a.t += dt;
   G.arcs = G.arcs.filter(a => a.t < 0.18);
   if (G.popup && (G.popup.t += dt) > G.popup.dur) G.popup = null;
+  if (!G.popup && G.runT - G.lastPopupT >= 6) {
+    // Show the rival you've hit recently whose lines have been seen least, never the same rival twice running.
+    const keys = Object.keys(G.recent).filter(k => G.runT - G.recent[k] < 8);
+    const pool = keys.length > 1 ? keys.filter(k => k !== G.lastKey) : keys;
+    pool.sort((a, b) => (G.lineIdx[a] || 0) - (G.lineIdx[b] || 0));
+    if (pool.length) tryPopup(pool[0]);
+  }
   if (G.banner && (G.banner.t += dt) > G.banner.dur) G.banner = null;
   if (G.ring && (G.ring.t += dt) > 0.8) G.ring = null;
   G.shake = Math.max(0, G.shake - 40 * dt);
@@ -964,10 +998,10 @@ function drawBackground(lit) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (const s of BG.stars) { ctx.globalAlpha = s.a; ctx.fillStyle = COL.cream; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 0.7; ctx.fillStyle = COL.farB;
-  const fo = (G.scroll * 25) % BG.farW;
+  const fo = (G.scroll * 42) % BG.farW;
   for (let rep = 0; rep < 2; rep++) for (const b of BG.far) { const x = b.x - fo + rep * BG.farW; if (x > W || x + b.w < 0) continue; ctx.fillRect(x, H - b.h - 60, b.w, b.h + 60); }
   ctx.globalAlpha = 1;
-  const no = (G.scroll * 60) % BG.nearW;
+  const no = (G.scroll * 100) % BG.nearW;
   for (let rep = 0; rep < 2; rep++) for (const b of BG.near) {
     const x = b.x - no + rep * BG.nearW; if (x > W || x + b.w < 0) continue;
     const y0 = H - b.h;
@@ -1036,10 +1070,12 @@ function drawSurvey(e, s) {
   ctx.restore();
 }
 function drawTag(e, s) {
-  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot || 0); ctx.scale(s || 1, s || 1); ctx.translate(-54, 0);
-  ctx.fillStyle = '#EEEBE5'; ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(120, -20); ctx.arcTo(126, -20, 126, -14, 6); ctx.lineTo(126, 14); ctx.arcTo(126, 20, 120, 20, 6); ctx.lineTo(0, 20); ctx.lineTo(-18, 0); ctx.closePath(); ctx.fill();
+  const label = e.label || C.tagLabels[0];
+  ctx.font = `700 15px ${FONT}`; const tw = Math.max(70, ctx.measureText(label).width + 22);
+  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot || 0); ctx.scale(s || 1, s || 1); ctx.translate(-tw / 2 + 9, 0);
+  ctx.fillStyle = '#EEEBE5'; ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(tw - 6, -20); ctx.arcTo(tw, -20, tw, -14, 6); ctx.lineTo(tw, 14); ctx.arcTo(tw, 20, tw - 6, 20, 6); ctx.lineTo(0, 20); ctx.lineTo(-18, 0); ctx.closePath(); ctx.fill();
   circle(-4, 0, 4, COL.navy);
-  text('6 WEEKS FREE', 60, 6, 15, COL.burg, 700, 'center');
+  text(label, tw / 2 + 2, 6, 15, COL.burg, 700, 'center');
   ctx.restore();
 }
 function drawCard(x, y, s, open, extra) {
