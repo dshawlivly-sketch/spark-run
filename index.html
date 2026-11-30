@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0F2229">
+<!-- Demo build: keep it out of search results. Remove for a public launch. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Spark Run · CasaPerks</title>
+<meta name="description" content="Fly the CasaPerks door through one lease year. Life rewarded. Not just spending.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #0F2229; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center;
+         font-family: Poppins, "Segoe UI", system-ui, sans-serif;
+         padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+         box-sizing: border-box; touch-action: none; -webkit-user-select: none; user-select: none; }
+  canvas { display: block; outline: none; }
+  #rotate { display: none; position: fixed; inset: 0; background: #0F2229; color: #FFFEF9;
+            align-items: center; justify-content: center; flex-direction: column; gap: 16px; text-align: center; padding: 24px; }
+  #rotate p { margin: 0; font-size: 18px; }
+  #rotate small { color: #93A2A6; font-size: 14px; }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+  noscript { color: #FFFEF9; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Spark Run game"></canvas>
+<div id="rotate" role="alert">
+  <svg width="64" height="78" viewBox="44 40 82 102" aria-hidden="true"><path d="M119.2,135.6H50.1l35.1-14.4V61.1L50.1,46.7h69.2V135.6z" fill="#DE4B2E"/><path d="M101.9,71.4c-1.6,14.1-1.1,18.2-12.4,19.8c11,1.9,11.2,6.3,12.4,19.8c1.5-13.6,1.2-17.7,12.4-19.8C103.1,89.6,103.5,85.4,101.9,71.4" fill="#FFFEF9"/></svg>
+  <p>Turn your phone sideways to play.</p>
+  <small>Spark Run plays in landscape.</small>
+</div>
+<noscript>Spark Run needs JavaScript to play.</noscript>
+<script src="js/content.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
